@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Генератор паролей</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      margin: 0;
+      padding: 20px;
+      min-height: 100vh;
+      color: #333;
+    }
+    .container {
+      max-width: 600px;
+      margin: 40px auto;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+      overflow: hidden;
+    }
+    header {
+      background: #4c51bf;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+    .content {
+      padding: 30px;
+    }
+    label { font-weight: 600; display: block; margin: 15px 0 8px; }
+    input[type="range"] { width: 100%; }
+    .options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    button {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    #generate { background: #4c51bf; color: white; width: 100%; font-size: 18px; }
+    #copy { background: #48bb78; color: white; }
+    .password {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 8px;
+      font-size: 22px;
+      letter-spacing: 2px;
+      word-break: break-all;
+      margin: 15px 0;
+      min-height: 32px;
+    }
+    .strength {
+      text-align: center;
+      font-weight: bold;
+      padding: 8px;
+      border-radius: 8px;
+      margin: 15px 0;
+    }
+    .weak { background: #fed7d7; color: #c53030; }
+    .medium { background: #feebc8; color: #c05621; }
+    .strong { background: #c6f6d5; color: #2f855a; }
+    .very-strong { background: #b2f5ea; color: #234e52; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🔐 Генератор паролей</h1>
+    </header>
+    <div class="content">
+      <label>Длина пароля: <span id="lengthValue">16</span></label>
+      <input type="range" id="length" min="6" max="32" value="16">
+
+      <div class="options">
+        <label><input type="checkbox" id="upper" checked> Заглавные буквы (A-Z)</label>
+        <label><input type="checkbox" id="lower" checked> Строчные буквы (a-z)</label>
+        <label><input type="checkbox" id="numbers" checked> Цифры (0-9)</label>
+        <label><input type="checkbox" id="symbols" checked> Спецсимволы (!@#$ и т.д.)</label>
+      </div>
+
+      <button id="generate">Сгенерировать пароль</button>
+
+      <div class="password" id="password">Нажмите кнопку для генерации</div>
+
+      <button id="copy">Копировать пароль</button>
+
+      <div id="strength" class="strength">Оценка сложности</div>
+    </div>
+  </div>
+
+  <script>
+    const lengthSlider = document.getElementById('length');
+    const lengthValue = document.getElementById('lengthValue');
+    const passwordField = document.getElementById('password');
+    const strengthField = document.getElementById('strength');
+    const generateBtn = document.getElementById('generate');
+    const copyBtn = document.getElementById('copy');
+
+    // Обновление значения ползунка
+    lengthSlider.addEventListener('input', () => {
+      lengthValue.textContent = lengthSlider.value;
+    });
+
+    function generatePassword() {
+      const length = parseInt(lengthSlider.value);
+      const useUpper = document.getElementById('upper').checked;
+      const useLower = document.getElementById('lower').checked;
+      const useNumbers = document.getElementById('numbers').checked;
+      const useSymbols = document.getElementById('symbols').checked;
+
+      if (!useUpper && !useLower && !useNumbers && !useSymbols) {
+        alert('Выберите хотя бы один тип символов!');
+        return;
+      }
+
+      let chars = '';
+      if (useLower) chars += 'abcdefghijklmnopqrstuvwxyz';
+      if (useUpper) chars += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      if (useNumbers) chars += '0123456789';
+      if (useSymbols) chars += '!@#$%^&*()_+-=[]{}|;:\'",.<>/?';
+
+      let password = '';
+      for (let i = 0; i < length; i++) {
+        password += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+
+      passwordField.textContent = password;
+      evaluateStrength(password);
+    }
+
+    function evaluateStrength(password) {
+      let score = 0;
+      if (password.length >= 12) score++;
+      if (/[A-Z]/.test(password)) score++;
+      if (/[0-9]/.test(password)) score++;
+      if (/[^A-Za-z0-9]/.test(password)) score++;
+
+      if (score <= 1) {
+        strengthField.textContent = "Слабый";
+        strengthField.className = "strength weak";
+      } else if (score === 2) {
+        strengthField.textContent = "Средний";
+        strengthField.className = "strength medium";
+      } else if (score === 3) {
+        strengthField.textContent = "Сильный";
+        strengthField.className = "strength strong";
+      } else {
+        strengthField.textContent = "Очень сильный";
+        strengthField.className = "strength very-strong";
+      }
+    }
+
+    // Копирование
+    copyBtn.addEventListener('click', () => {
+      const password = passwordField.textContent;
+      if (password && password !== 'Нажмите кнопку для генерации') {
+        navigator.clipboard.writeText(password).then(() => {
+          copyBtn.textContent = '✓ Скопировано!';
+          setTimeout(() => copyBtn.textContent = 'Копировать пароль', 2000);
+        });
+      }
+    });
+
+    generateBtn.addEventListener('click', generatePassword);
+
+    // Генерация при загрузке
+    window.onload = generatePassword;
+  </script>
+</body>
+</html>
